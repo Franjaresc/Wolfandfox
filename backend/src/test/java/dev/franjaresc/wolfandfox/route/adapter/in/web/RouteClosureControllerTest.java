@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.franjaresc.wolfandfox.ContractValidator;
+import dev.franjaresc.wolfandfox.common.web.StrictJsonConfig;
 import dev.franjaresc.wolfandfox.route.application.port.PageQuery;
 import dev.franjaresc.wolfandfox.route.application.port.PageResult;
 import dev.franjaresc.wolfandfox.route.application.port.RouteClosureFilter;

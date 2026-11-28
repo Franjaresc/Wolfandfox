@@ -1,5 +1,6 @@
 package dev.franjaresc.wolfandfox;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -28,15 +29,24 @@ import org.springframework.transaction.annotation.Transactional;
 @AnalyzeClasses(packages = "dev.franjaresc.wolfandfox", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
-    private static final String DOMAIN = "..route.domain..";
-    private static final String APPLICATION = "..route.application..";
-    private static final String PORTS = "..route.application.port..";
-    private static final String OUTPUT_PORTS = "..route.application.port.out..";
-    private static final String SERVICES = "..route.application.service..";
-    private static final String WEB_ADAPTER = "..route.adapter.in.web..";
-    private static final String GENERATED_API = "..route.adapter.in.web.generated..";
-    private static final String OUTPUT_ADAPTERS = "..route.adapter.out..";
-    private static final String PERSISTENCE_ADAPTER = "..route.adapter.out.persistence..";
+    // These patterns match the same layer in every module, such as route and pricing.
+    private static final String DOMAIN = "..domain..";
+    private static final String APPLICATION = "..application..";
+    private static final String PORTS = "..application.port..";
+    private static final String INPUT_PORTS = "..application.port.in..";
+    private static final String OUTPUT_PORTS = "..application.port.out..";
+    private static final String SERVICES = "..application.service..";
+    private static final String WEB_ADAPTER = "..adapter.in.web..";
+    private static final String OUTPUT_ADAPTERS = "..adapter.out..";
+    private static final String PERSISTENCE_ADAPTER = "..adapter.out.persistence..";
+
+    // Shared code that belongs to no module.
+    private static final String GENERATED_API = "dev.franjaresc.wolfandfox.api.generated..";
+    private static final String SHARED = "dev.franjaresc.wolfandfox.common..";
+    private static final String SHARED_WEB = "dev.franjaresc.wolfandfox.common.web..";
+
+    /** Each top-level package is a module, apart from the shared ones. */
+    private static final String MODULES = "dev.franjaresc.wolfandfox.(*)..";
 
     @ArchTest
     static final ArchRule domainDependsOnlyOnItselfAndTheJdk = classes()
@@ -78,8 +88,31 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule adaptersDoNotDependOnEachOther = slices()
-            .matching("dev.franjaresc.wolfandfox.route.adapter.(*).(*)..")
+            .matching("dev.franjaresc.wolfandfox.(*).adapter.(*).(*)..")
             .should().notDependOnEachOther();
+
+    /**
+     * Modules meet only through input ports, such as the route module asking pricing for prices.
+     * Any other reach into another module, including its domain types, fails. Shared code is exempt.
+     */
+    @ArchTest
+    static final ArchRule modulesMeetOnlyThroughInputPorts = slices()
+            .matching(MODULES)
+            .should().notDependOnEachOther()
+            .ignoreDependency(alwaysTrue(), resideInAnyPackage(INPUT_PORTS, SHARED, GENERATED_API));
+
+    /** Shared code knows nothing of any module, so it can't tie them together. */
+    @ArchTest
+    static final ArchRule sharedCodeDependsOnNoModule = classes()
+            .that().resideInAPackage(SHARED)
+            .should().onlyDependOnClassesThat().resideInAnyPackage(
+                    SHARED,
+                    GENERATED_API,
+                    "java..",
+                    "jakarta..",
+                    "org.springframework..",
+                    "org.slf4j..",
+                    "tools.jackson..");
 
     @ArchTest
     static final ArchRule jpaEntitiesLiveInThePersistenceAdapter = classes()
@@ -97,8 +130,12 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     OUTPUT_ADAPTERS, OUTPUT_PORTS, SERVICES, "org.springframework.data..", "jakarta.persistence..");
 
+    /**
+     * The generated code lives in a shared package, so every module's web adapter can use it. The
+     * shared problem handling also uses its problem codes.
+     */
     @ArchTest
     static final ArchRule generatedApiCodeStaysInTheWebAdapter = noClasses()
-            .that().resideOutsideOfPackage(WEB_ADAPTER)
+            .that().resideOutsideOfPackages(WEB_ADAPTER, GENERATED_API, SHARED_WEB)
             .should().dependOnClassesThat().resideInAPackage(GENERATED_API);
 }

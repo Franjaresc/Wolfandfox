@@ -1,9 +1,9 @@
 package dev.franjaresc.wolfandfox.route.adapter.in.web;
 
-import dev.franjaresc.wolfandfox.route.adapter.in.web.generated.api.RouteClosuresApi;
-import dev.franjaresc.wolfandfox.route.adapter.in.web.generated.model.CloseRouteRequestDto;
-import dev.franjaresc.wolfandfox.route.adapter.in.web.generated.model.RouteClosureDto;
-import dev.franjaresc.wolfandfox.route.adapter.in.web.generated.model.RouteClosurePageDto;
+import dev.franjaresc.wolfandfox.api.generated.RouteClosuresApi;
+import dev.franjaresc.wolfandfox.api.generated.model.CloseRouteRequestDto;
+import dev.franjaresc.wolfandfox.api.generated.model.RouteClosureDto;
+import dev.franjaresc.wolfandfox.api.generated.model.RouteClosurePageDto;
 import dev.franjaresc.wolfandfox.route.application.port.PageQuery;
 import dev.franjaresc.wolfandfox.route.application.port.RouteClosureFilter;
 import dev.franjaresc.wolfandfox.route.application.port.in.CloseRouteUseCase;
