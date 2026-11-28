@@ -1,19 +1,21 @@
-package dev.franjaresc.wolfandfox.route.adapter.in.web;
+package dev.franjaresc.wolfandfox.common.web;
+
+import static dev.franjaresc.wolfandfox.common.web.Problems.INVALID_FIELDS;
+import static dev.franjaresc.wolfandfox.common.web.Problems.problem;
+import static dev.franjaresc.wolfandfox.common.web.Problems.validationProblem;
 
 import dev.franjaresc.wolfandfox.api.generated.model.ProblemCodeDto;
-import dev.franjaresc.wolfandfox.route.domain.ClosureDateInFutureException;
-import dev.franjaresc.wolfandfox.route.domain.DuplicateRouteClosureException;
-import dev.franjaresc.wolfandfox.route.domain.InvalidRouteClosureException;
-import dev.franjaresc.wolfandfox.route.domain.RouteClosureNotFoundException;
+import dev.franjaresc.wolfandfox.common.web.Problems.FieldError;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -30,55 +32,18 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 /**
- * Maps every failure to RFC 7807 problem details. Details come only from domain messages or fixed
- * text here, never from framework, Jackson or database exceptions, because those can expose
- * internals.
+ * Maps framework failures and anything unexpected to RFC 7807 problem details. Each module maps its
+ * own domain exceptions in an advice of its own, which Spring consults first because of the order
+ * here. Details come only from domain messages or fixed text, never from framework, Jackson or
+ * database exceptions, because those can expose internals.
  */
 @RestControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    private static final URI VALIDATION_ERROR = URI.create("urn:wolfandfox:problem:validation-error");
-    private static final URI DUPLICATE = URI.create("urn:wolfandfox:problem:duplicate-route-closure");
-    private static final URI NOT_FOUND = URI.create("urn:wolfandfox:problem:route-closure-not-found");
     private static final URI INTERNAL_ERROR = URI.create("urn:wolfandfox:problem:internal-error");
-
-    private static final String INVALID_FIELDS = "One or more fields are invalid";
-
-    record FieldError(String field, String message) {
-    }
-
-    @ExceptionHandler(DuplicateRouteClosureException.class)
-    ProblemDetail handleDuplicate(DuplicateRouteClosureException exception) {
-        return problem(
-                HttpStatus.CONFLICT,
-                DUPLICATE,
-                ProblemCodeDto.ROUTE_CLOSURE_DUPLICATE,
-                "Route already closed",
-                exception.getMessage());
-    }
-
-    @ExceptionHandler(RouteClosureNotFoundException.class)
-    ProblemDetail handleNotFound(RouteClosureNotFoundException exception) {
-        return problem(
-                HttpStatus.NOT_FOUND,
-                NOT_FOUND,
-                ProblemCodeDto.NOT_FOUND,
-                "Route closure not found",
-                exception.getMessage());
-    }
-
-    /** More specific than the handler below, so Spring picks it for this subclass. */
-    @ExceptionHandler(ClosureDateInFutureException.class)
-    ProblemDetail handleFutureDate(ClosureDateInFutureException exception) {
-        return validationProblem(INVALID_FIELDS, List.of(new FieldError("closureDate", "must not be in the future")));
-    }
-
-    @ExceptionHandler(InvalidRouteClosureException.class)
-    ProblemDetail handleInvalid(InvalidRouteClosureException exception) {
-        return validationProblem(exception.getMessage(), List.of());
-    }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail handleConstraintViolation(ConstraintViolationException exception) {
@@ -190,23 +155,5 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             field = node.getName();
         }
         return new FieldError(field, violation.getMessage());
-    }
-
-    private static ProblemDetail validationProblem(String detail, List<FieldError> errors) {
-        var problem = problem(
-                HttpStatus.BAD_REQUEST, VALIDATION_ERROR, ProblemCodeDto.VALIDATION_FAILED, "Invalid request", detail);
-        problem.setProperty(
-                "errors",
-                errors.stream().sorted(Comparator.comparing(FieldError::field)).toList());
-        return problem;
-    }
-
-    private static ProblemDetail problem(
-            HttpStatus status, URI type, ProblemCodeDto code, String title, String detail) {
-        var problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setType(type);
-        problem.setTitle(title);
-        problem.setProperty("code", code);
-        return problem;
     }
 }

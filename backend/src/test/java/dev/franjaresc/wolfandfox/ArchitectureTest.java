@@ -35,6 +35,7 @@ class ArchitectureTest {
     private static final String SERVICES = "..route.application.service..";
     private static final String WEB_ADAPTER = "..route.adapter.in.web..";
     private static final String GENERATED_API = "dev.franjaresc.wolfandfox.api.generated..";
+    private static final String SHARED_WEB = "dev.franjaresc.wolfandfox.common.web..";
     private static final String OUTPUT_ADAPTERS = "..route.adapter.out..";
     private static final String PERSISTENCE_ADAPTER = "..route.adapter.out.persistence..";
 
@@ -97,9 +98,12 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     OUTPUT_ADAPTERS, OUTPUT_PORTS, SERVICES, "org.springframework.data..", "jakarta.persistence..");
 
-    /** The generated code lives in a shared package, so every module's web adapter can use it. */
+    /**
+     * The generated code lives in a shared package, so every module's web adapter can use it. The
+     * shared problem handling also uses its problem codes.
+     */
     @ArchTest
     static final ArchRule generatedApiCodeStaysInTheWebAdapter = noClasses()
-            .that().resideOutsideOfPackages(WEB_ADAPTER, GENERATED_API)
+            .that().resideOutsideOfPackages(WEB_ADAPTER, GENERATED_API, SHARED_WEB)
             .should().dependOnClassesThat().resideInAPackage(GENERATED_API);
 }
