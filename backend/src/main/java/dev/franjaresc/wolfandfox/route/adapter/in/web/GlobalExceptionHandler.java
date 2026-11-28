@@ -1,6 +1,6 @@
 package dev.franjaresc.wolfandfox.route.adapter.in.web;
 
-import dev.franjaresc.wolfandfox.route.adapter.in.web.generated.model.ProblemCodeDto;
+import dev.franjaresc.wolfandfox.api.generated.model.ProblemCodeDto;
 import dev.franjaresc.wolfandfox.route.domain.ClosureDateInFutureException;
 import dev.franjaresc.wolfandfox.route.domain.DuplicateRouteClosureException;
 import dev.franjaresc.wolfandfox.route.domain.InvalidRouteClosureException;

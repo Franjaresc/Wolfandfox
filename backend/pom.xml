@@ -138,8 +138,8 @@
                             <inputSpec>${project.basedir}/../contracts/openapi.yaml</inputSpec>
                             <generatorName>spring</generatorName>
                             <library>spring-boot</library>
-                            <apiPackage>dev.franjaresc.wolfandfox.route.adapter.in.web.generated.api</apiPackage>
-                            <modelPackage>dev.franjaresc.wolfandfox.route.adapter.in.web.generated.model</modelPackage>
+                            <apiPackage>dev.franjaresc.wolfandfox.api.generated</apiPackage>
+                            <modelPackage>dev.franjaresc.wolfandfox.api.generated.model</modelPackage>
                             <modelNameSuffix>Dto</modelNameSuffix>
                             <generateApiTests>false</generateApiTests>
                             <generateModelTests>false</generateModelTests>
